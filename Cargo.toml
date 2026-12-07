@@ -1,6 +1,6 @@
 [package]
 name = "acorn-rs"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.97"
 license = "MIT"
@@ -20,7 +20,7 @@ include = ["/src/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE", "/CHANGELOG.
 # The sources this release follows, by commit. The test corpus in
 # tests/corpus/versions.json is answered by exactly these.
 acorn = { version = "8.19.0", commit = "0e0ece7cc7202624d4aca531be4b515b0114b5d0" }
-"@sveltejs/acorn-typescript" = { version = "1.0.13", commit = "5e2e70417f655a70c592b55590ac24f9c995fb11" }
+"@sveltejs/acorn-typescript" = { version = "1.0.13", commit = "923b213dbcce8cd4a26057ab10b7de37b7334a03" }
 
 [lints.rust]
 unsafe_code = "forbid"

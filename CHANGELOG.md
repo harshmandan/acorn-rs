@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.0
+
+Pins:
+- acorn 8.19.0 at `0e0ece7cc7202624d4aca531be4b515b0114b5d0`
+- @sveltejs/acorn-typescript 1.0.13 at its release tag, `923b213dbcce8cd4a26057ab10b7de37b7334a03`
+
+Changed:
+- acorn-typescript is followed at the 1.0.13 release the Svelte compiler
+  installs, not at its unreleased source. The port reads what that
+  release reads and refuses what it refuses:
+  - an import clashes with any other declaration of its name, with
+    acorn's message (`let a; import a from 'x'`, and no full stop after
+    `Identifier 'a' has already been declared`);
+  - `'use strict'` in a function with a non-simple parameter list is an
+    error;
+  - `import defer`, `as T ** n`, `export default abstract class`, an
+    optional pattern parameter and U+0085 as white space are errors
+    again, as in 1.0.13.
+- The corpus is answered by the published 1.0.13 build.
+
 ## 0.2.0
 
 Pins:

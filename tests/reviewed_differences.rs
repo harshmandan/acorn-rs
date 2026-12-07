@@ -131,3 +131,33 @@ fn a_hashbang_is_skipped_reading_from_offset_zero() {
         );
     }
 }
+
+/// The port once followed acorn-typescript's unreleased source, where an
+/// import clashes only with another import (with a full stop after the
+/// message) and `'use strict'` passes with any parameter list. The 1.0.13
+/// release declares an import as acorn does and keeps acorn's checks.
+#[test]
+fn the_release_declares_imports_and_checks_use_strict_as_acorn_does() {
+    let ts = |code| module(code, Language::TypeScript);
+    let declared = |at| Some(("Identifier 'a' has already been declared".to_string(), at));
+    assert_eq!(ts("import a from 'x'; import a from 'y'"), declared(26));
+    assert_eq!(ts("import { a, a } from 'x'"), declared(12));
+    assert_eq!(ts("let a; import a from 'x'"), declared(14));
+    assert_eq!(
+        ts("function f(a = 1) { 'use strict' }"),
+        Some((
+            "Illegal 'use strict' directive in function with non-simple parameter list".to_string(),
+            0
+        ))
+    );
+}
+
+/// Syntax the unreleased source reads and the 1.0.13 release refuses.
+#[test]
+fn the_release_refuses_what_only_the_source_reads() {
+    let ts = |code| module(code, Language::TypeScript);
+    let unexpected = |at| Some(("Unexpected token".to_string(), at));
+    assert_eq!(ts("import defer * as x from 'y'"), unexpected(13));
+    assert_eq!(ts("x as T ** 2"), unexpected(7));
+    assert_eq!(ts("export default abstract class {}"), unexpected(30));
+}

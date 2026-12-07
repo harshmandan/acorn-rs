@@ -25,7 +25,7 @@ fn in_ranges(code: i32, ranges: &[(u16, u16)]) -> bool {
 fn in_astral_set(code: i32, set: &[u32]) -> bool {
     let code = i64::from(code);
     let mut pos: i64 = 0x10000;
-    for pair in set.chunks_exact(2) {
+    for pair in set.as_chunks::<2>().0 {
         pos += i64::from(pair[0]);
         if pos > code {
             return false;

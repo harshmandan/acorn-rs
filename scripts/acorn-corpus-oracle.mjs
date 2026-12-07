@@ -26,8 +26,10 @@
 // the installed acorn answers.
 //
 // acorn-typescript answers from its checkout, built: the port follows
-// its source as it stands, ahead of the last release. Build it first,
-// with any esbuild, and give it the installed acorn to load:
+// the release the Svelte compiler installs, so the checkout sits at
+// that release's tag. Use the published package's own build (its
+// index.js copied into the checkout), or build it with any esbuild, and
+// give it the installed acorn to load:
 //
 //   (cd upstream/acorn-typescript &&
 //     esbuild src/index.ts --bundle --format=esm --outfile=index.js --platform=node --external:acorn &&

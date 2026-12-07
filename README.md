@@ -10,7 +10,7 @@ carried over function for function.
 
 It follows:
 - **acorn 8.19.0** ([`0e0ece7`](https://github.com/acornjs/acorn/commit/0e0ece7cc7202624d4aca531be4b515b0114b5d0))
-- **@sveltejs/acorn-typescript 1.0.13** ([`5e2e704`](https://github.com/sveltejs/acorn-typescript/commit/5e2e70417f655a70c592b55590ac24f9c995fb11))
+- **@sveltejs/acorn-typescript 1.0.13** ([`923b213`](https://github.com/sveltejs/acorn-typescript/commit/923b213dbcce8cd4a26057ab10b7de37b7334a03))
 
 > **This is a partial port.** It validates and finds where things end. It does not build a syntax tree yet. Contributions welcome — see [what's ported](#whats-ported).
 
@@ -51,7 +51,7 @@ Settings are fixed to what the Svelte compiler passes acorn: ECMAScript
 | Classes: fields, static blocks, private names | ☑ | ☑ |
 | Class modifiers, parameter properties, index signatures, `abstract`, `override`, `accessor`, decorators | — | ☑ |
 | Modules: `import` / `export`, string names, import attributes | ☑ | ☑ |
-| Type-only imports and exports, `import x = …`, `export =`, `import defer` | — | ☑ |
+| Type-only imports and exports, `import x = …`, `export =` | — | ☑ |
 | Scopes and early errors: redeclarations, strict-mode names, `await` / `yield` | ☑ | ☑ |
 | Exact messages and positions, and which error comes first | ☑ | ☑ |
 | Upstream quirks that decide what is reported (e.g. errors placed at a column taken for an offset) | ☑ | ☑ |
@@ -78,13 +78,13 @@ message and offset, or same end position.
 | Suite | Inputs | Checks | Agree |
 | :-- | --: | --: | --: |
 | acorn's test suite | 2,896 | 11,584 | **11,584** |
-| acorn-typescript's test suite | 3,188 | 12,752 | **12,752** |
-| Deep nesting (stack limits) | — | 15 | **15** |
-| Reviewed differences (past bugs) | — | 7 | **7** |
+| acorn-typescript's test suite | 3,139 | 12,556 | **12,556** |
+| Deep nesting (stack limits) | — | 14 | **14** |
+| Reviewed differences (past bugs) | — | 9 | **9** |
 | Column offsets, README example | — | 2 | **2** |
 | API (error type, offsets) | — | 3 | **3** |
 | Pins agree across files | — | 1 | **1** |
-| **Total** | | **24,364** | **24,364** |
+| **Total** | | **24,169** | **24,169** |
 
 8 of the corpus checks end in "Not enough stack space". For those, the
 test checks that both sides run out of stack, not the exact offset,

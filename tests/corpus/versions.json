@@ -5,6 +5,6 @@
 	},
 	"@sveltejs/acorn-typescript": {
 		"version": "1.0.13",
-		"commit": "5e2e70417f655a70c592b55590ac24f9c995fb11"
+		"commit": "923b213dbcce8cd4a26057ab10b7de37b7334a03"
 	}
 }

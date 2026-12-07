@@ -93,15 +93,6 @@ fn nested_regular_expression_groups_far_past_the_stack_are_an_error() {
     assert_eq!(script(&code, Language::JavaScript), Ok(()));
 }
 
-/// acorn-typescript steps over U+0085 by reading the next token again,
-/// a level deeper each time.
-#[test]
-fn a_run_of_next_line_characters_far_past_the_stack_is_an_error() {
-    let code = |run| format!("x = 1;{}y", "\u{85}".repeat(run));
-    assert!(out_of_stack(script(&code(50_000), Language::TypeScript)));
-    assert_eq!(script(&code(1_000), Language::TypeScript), Ok(()));
-}
-
 /// An attempt that may fail must not hold the error back and try the
 /// other reading: each level would then read everything inside it
 /// twice, and the work doubles with every level.
