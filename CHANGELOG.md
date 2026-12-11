@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.1
+
+Pins:
+- acorn 8.19.0 at `0e0ece7cc7202624d4aca531be4b515b0114b5d0`
+- @sveltejs/acorn-typescript 1.0.13 at its release tag, `923b213dbcce8cd4a26057ab10b7de37b7334a03`
+
+Changed:
+- Faster, with the same answers: about 16% less time reading 4,481
+  component scripts from two real apps. ASCII text is copied to
+  strings without decoding, ASCII name characters come from a table,
+  an all-ASCII input keeps no offset table, the keyword check is a
+  match, and the scope's name tables use a fixed fast hash.
+
 ## 0.3.0
 
 Pins:
