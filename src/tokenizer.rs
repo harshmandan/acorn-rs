@@ -319,10 +319,16 @@ impl Parser {
         let to = (self.pos + size).min(self.input.len());
         let from = self.pos.min(to);
         self.value.clear();
-        self.value.extend(
-            char::decode_utf16(self.input[from..to].iter().copied())
-                .map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER)),
-        );
+        let units = &self.input[from..to];
+        if units.iter().all(|&unit| unit < 0x80) {
+            self.value
+                .extend(units.iter().map(|&unit| char::from(unit as u8)));
+        } else {
+            self.value.extend(
+                char::decode_utf16(units.iter().copied())
+                    .map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER)),
+            );
+        }
         self.pos += size;
         self.finish_token_with_value_set(ty);
     }
@@ -789,7 +795,7 @@ impl Parser {
         } else {
             Vec::new()
         };
-        self.finish_token(Tok::String, String::from_utf16_lossy(&out));
+        self.finish_token(Tok::String, crate::state::units_to_string(&out));
         Ok(())
     }
 
@@ -959,6 +965,13 @@ impl Parser {
         let mut first = true;
         let mut chunk_start = self.pos;
         while self.pos < self.input.len() {
+            // The usual name character: ASCII, one unit.
+            let unit = self.input[self.pos];
+            if unit < 0x80 && is_identifier_char(i32::from(unit)) {
+                self.pos += 1;
+                first = false;
+                continue;
+            }
             let ch = self.full_char_code_at(self.pos);
             if is_identifier_char(ch) {
                 self.pos += if ch <= 0xffff { 1 } else { 2 };

@@ -74,9 +74,19 @@ impl std::error::Error for SyntaxError {}
 #[derive(Debug)]
 struct Units {
     units: std::rc::Rc<[u16]>,
+    /// Where each unit starts, as a byte offset.
+    offsets: Offsets,
+}
+
+/// The byte offset of each UTF-16 unit of a text.
+#[derive(Debug)]
+enum Offsets {
+    /// An ASCII text: unit `i` is byte `base + i`, and the text is `len`
+    /// bytes long.
+    Ascii { base: u32, len: u32 },
     /// `byte_of[i]` is where unit `i` starts; one more entry gives the
     /// text's length.
-    byte_of: Vec<u32>,
+    Table(Vec<u32>),
 }
 
 impl Units {
@@ -88,10 +98,12 @@ impl Units {
     /// counted in.
     fn window(text: &str, base: u32) -> Units {
         if text.is_ascii() {
-            let end = base + text.len() as u32;
             return Units {
                 units: text.bytes().map(u16::from).collect(),
-                byte_of: (base..=end).collect(),
+                offsets: Offsets::Ascii {
+                    base,
+                    len: text.len() as u32,
+                },
             };
         }
         let mut units = Vec::with_capacity(text.len());
@@ -106,18 +118,27 @@ impl Units {
         byte_of.push(base + text.len() as u32);
         Units {
             units: units.into(),
-            byte_of,
+            offsets: Offsets::Table(byte_of),
         }
     }
 
     fn byte(&self, unit: u32) -> u32 {
-        let last = self.byte_of.len() - 1;
-        self.byte_of[(unit as usize).min(last)]
+        match &self.offsets {
+            Offsets::Ascii { base, len } => base + unit.min(*len),
+            Offsets::Table(byte_of) => {
+                let last = byte_of.len() - 1;
+                byte_of[(unit as usize).min(last)]
+            }
+        }
     }
 
     /// The unit index of the byte offset `byte`, a character boundary.
     fn unit(&self, byte: u32) -> usize {
-        self.byte_of.partition_point(|&b| b < byte)
+        match &self.offsets {
+            // The table would hold `base..=base + len`.
+            Offsets::Ascii { base, len } => byte.saturating_sub(*base).min(len + 1) as usize,
+            Offsets::Table(byte_of) => byte_of.partition_point(|&b| b < byte),
+        }
     }
 
     fn error(&self, stop: Stop) -> SyntaxError {

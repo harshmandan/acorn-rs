@@ -82,12 +82,47 @@ pub(crate) enum Bind {
     TsConstEnum,
 }
 
+/// A hasher for the names the parser keeps: names are short, and
+/// nothing reads these tables in hash order, so a fast fixed hash
+/// serves where the standard library's keyed one costs more than the
+/// lookups it guards (the multiply-rotate of rustc's `FxHasher`).
+#[derive(Default, Clone, Copy)]
+pub(crate) struct NameHasher(u64);
+
+impl NameHasher {
+    fn add(&mut self, word: u64) {
+        self.0 = (self.0.rotate_left(5) ^ word).wrapping_mul(0x51_7c_c1_b7_27_22_0a_95);
+    }
+}
+
+impl std::hash::Hasher for NameHasher {
+    fn write(&mut self, bytes: &[u8]) {
+        let (chunks, rest) = bytes.as_chunks::<8>();
+        for chunk in chunks {
+            self.add(u64::from_le_bytes(*chunk));
+        }
+        let mut last = [0u8; 8];
+        last[..rest.len()].copy_from_slice(rest);
+        self.add(u64::from_le_bytes(last) ^ (rest.len() as u64) << 56);
+    }
+
+    fn write_u8(&mut self, byte: u8) {
+        self.add(u64::from(byte));
+    }
+
+    fn finish(&self) -> u64 {
+        self.0
+    }
+}
+
+pub(crate) type BuildNameHasher = std::hash::BuildHasherDefault<NameHasher>;
+
 /// A set of names, as acorn keeps one in an array it searches. A
 /// scope can hold thousands, so it is looked up by hash; the first name
 /// added is kept as well, for a catch clause's parameter.
 #[derive(Clone, Default)]
 pub(crate) struct NameList {
-    set: std::collections::HashSet<String>,
+    set: std::collections::HashSet<String, BuildNameHasher>,
     first: Option<String>,
 }
 
@@ -123,7 +158,7 @@ pub(crate) fn add_name(names: &mut Names, name: &str) {
 #[derive(Clone, Default)]
 pub(crate) struct UndefinedExports {
     /// Name to (when it was added, where it was exported).
-    names: std::collections::HashMap<String, (u64, u32)>,
+    names: std::collections::HashMap<String, (u64, u32), BuildNameHasher>,
     added: u64,
 }
 
@@ -811,7 +846,7 @@ impl Parser {
     pub(crate) fn slice(&self, from: usize, to: usize) -> String {
         let to = to.min(self.input.len());
         let from = from.min(to);
-        String::from_utf16_lossy(&self.input[from..to])
+        units_to_string(&self.input[from..to])
     }
 
     pub(crate) fn slice_is(&self, from: usize, to: usize, text: &str) -> bool {
@@ -1330,4 +1365,16 @@ fn is_regex_white_space(code: i32) -> bool {
         9..=13 | 32 | 0xa0 | 0x1680 | 0x2000..=0x200a | 0x2028 | 0x2029 | 0x202f | 0x205f | 0x3000
             | 0xfeff
     )
+}
+
+/// `String::from_utf16_lossy`, without decoding the common all-ASCII
+/// case unit by unit.
+pub(crate) fn units_to_string(units: &[u16]) -> String {
+    if units.iter().all(|&unit| unit < 0x80) {
+        let mut text = String::with_capacity(units.len());
+        text.extend(units.iter().map(|&unit| char::from(unit as u8)));
+        text
+    } else {
+        String::from_utf16_lossy(units)
+    }
 }

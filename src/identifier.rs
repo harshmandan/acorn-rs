@@ -38,21 +38,33 @@ fn in_astral_set(code: i32, set: &[u32]) -> bool {
     false
 }
 
+/// For each ASCII code: bit 0 set when it starts a name, bit 1 when it
+/// continues one.
+const ASCII_NAME: [u8; 128] = {
+    let mut table = [0u8; 128];
+    let mut code = 0;
+    while code < 128 {
+        let c = code as u8;
+        let start = c == b'$' || c == b'_' || c.is_ascii_alphabetic();
+        let continues = start || c.is_ascii_digit();
+        table[code] = (start as u8) | ((continues as u8) << 1);
+        code += 1;
+    }
+    table
+};
+
 /// `isIdentifierStart(code, true)`. A `code` below zero is the end of
 /// the input.
+#[inline]
 pub(crate) fn is_identifier_start(code: i32) -> bool {
-    if code < 65 {
-        return code == 36;
+    if (0..128).contains(&code) {
+        return ASCII_NAME[code as usize] & 1 != 0;
     }
-    if code < 91 {
-        return true;
-    }
-    if code < 97 {
-        return code == 95;
-    }
-    if code < 123 {
-        return true;
-    }
+    code >= 0 && is_non_ascii_identifier_start(code)
+}
+
+#[inline(never)]
+fn is_non_ascii_identifier_start(code: i32) -> bool {
     if code <= 0xffff {
         return code >= 0xaa && in_ranges(code, NON_ASCII_START);
     }
@@ -60,25 +72,16 @@ pub(crate) fn is_identifier_start(code: i32) -> bool {
 }
 
 /// `isIdentifierChar(code, true)`.
+#[inline]
 pub(crate) fn is_identifier_char(code: i32) -> bool {
-    if code < 48 {
-        return code == 36;
+    if (0..128).contains(&code) {
+        return ASCII_NAME[code as usize] & 2 != 0;
     }
-    if code < 58 {
-        return true;
-    }
-    if code < 65 {
-        return false;
-    }
-    if code < 91 {
-        return true;
-    }
-    if code < 97 {
-        return code == 95;
-    }
-    if code < 123 {
-        return true;
-    }
+    code >= 0 && is_non_ascii_identifier_char(code)
+}
+
+#[inline(never)]
+fn is_non_ascii_identifier_char(code: i32) -> bool {
     if code <= 0xffff {
         return code >= 0xaa && in_ranges(code, NON_ASCII_CONTINUE);
     }
@@ -86,46 +89,45 @@ pub(crate) fn is_identifier_char(code: i32) -> bool {
 }
 
 /// The words that are never names.
-pub(crate) const KEYWORDS: &[&str] = &[
-    "break",
-    "case",
-    "catch",
-    "continue",
-    "debugger",
-    "default",
-    "do",
-    "else",
-    "finally",
-    "for",
-    "function",
-    "if",
-    "return",
-    "switch",
-    "throw",
-    "try",
-    "var",
-    "while",
-    "with",
-    "null",
-    "true",
-    "false",
-    "instanceof",
-    "typeof",
-    "void",
-    "delete",
-    "new",
-    "in",
-    "this",
-    "const",
-    "class",
-    "extends",
-    "export",
-    "import",
-    "super",
-];
-
 pub(crate) fn is_keyword(word: &str) -> bool {
-    KEYWORDS.contains(&word)
+    matches!(
+        word,
+        "break"
+            | "case"
+            | "catch"
+            | "continue"
+            | "debugger"
+            | "default"
+            | "do"
+            | "else"
+            | "finally"
+            | "for"
+            | "function"
+            | "if"
+            | "return"
+            | "switch"
+            | "throw"
+            | "try"
+            | "var"
+            | "while"
+            | "with"
+            | "null"
+            | "true"
+            | "false"
+            | "instanceof"
+            | "typeof"
+            | "void"
+            | "delete"
+            | "new"
+            | "in"
+            | "this"
+            | "const"
+            | "class"
+            | "extends"
+            | "export"
+            | "import"
+            | "super"
+    )
 }
 
 /// Reserved in a module, strict or not.
@@ -153,4 +155,22 @@ pub(crate) fn is_reserved_strict(word: &str) -> bool {
 /// Reserved in strict code where a name is bound or assigned to.
 pub(crate) fn is_reserved_strict_bind(word: &str) -> bool {
     is_reserved_strict(word) || matches!(word, "eval" | "arguments")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// acorn's own comparisons for codes below 128, which the table
+    /// replaces.
+    #[test]
+    fn the_ascii_table_follows_acorn() {
+        for code in -1..128 {
+            let start =
+                code == 36 || code == 95 || (65..91).contains(&code) || (97..123).contains(&code);
+            let continues = start || (48..58).contains(&code);
+            assert_eq!(is_identifier_start(code), start, "{code}");
+            assert_eq!(is_identifier_char(code), continues, "{code}");
+        }
+    }
 }
